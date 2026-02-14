@@ -1,14 +1,8 @@
-/**
- * Auth middleware:
- * - Extracts Bearer token from Authorization header
- * - Verifies JWT
- * - Loads user and attaches to req.user
- */
-const { verifyToken } = require("../utils/jwt");
-const User = require("../models/User");
-const { httpError } = require("../utils/response");
+import { verifyToken } from "../utils/jwt.js";
+import User from "../models/User.js";
+import { httpError } from "../utils/response.js";
 
-async function requireAuth(req, res, next) {
+export async function requireAuth(req, res, next) {
   const authHeader = req.headers.authorization || "";
   const token = authHeader.startsWith("Bearer ") ? authHeader.slice(7) : null;
   if (!token) return next(httpError(401, "Missing Authorization token"));
@@ -25,6 +19,4 @@ async function requireAuth(req, res, next) {
     next(err);
   }
 }
-
-module.exports = { requireAuth };
 

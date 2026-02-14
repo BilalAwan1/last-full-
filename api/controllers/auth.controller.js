@@ -1,13 +1,7 @@
-/**
- * Authentication controller:
- * - register: create new user and return JWT
- * - login: validate credentials and return JWT
- * - me: return authenticated user's profile
- */
-const Joi = require("joi");
-const User = require("../models/User");
-const { signToken } = require("../utils/jwt");
-const { apiResponse, httpError } = require("../utils/response");
+import Joi from "joi";
+import User from "../models/User.js";
+import { signToken } from "../utils/jwt.js";
+import { apiResponse, httpError } from "../utils/response.js";
 
 const registerSchema = Joi.object({
   name: Joi.string().min(2).max(80).required(),
@@ -20,7 +14,7 @@ const loginSchema = Joi.object({
   password: Joi.string().min(6).required(),
 });
 
-async function register(req, res, next) {
+export async function register(req, res, next) {
   try {
     const { error, value } = registerSchema.validate(req.body, { abortEarly: false });
     if (error) return next(httpError(400, "Validation failed", error.details));
@@ -36,7 +30,7 @@ async function register(req, res, next) {
   }
 }
 
-async function login(req, res, next) {
+export async function login(req, res, next) {
   try {
     const { error, value } = loginSchema.validate(req.body, { abortEarly: false });
     if (error) return next(httpError(400, "Validation failed", error.details));
@@ -54,13 +48,11 @@ async function login(req, res, next) {
   }
 }
 
-async function me(req, res, next) {
+export async function me(req, res, next) {
   try {
     return res.status(200).json(apiResponse(true, { user: req.user }));
   } catch (err) {
     next(err);
   }
 }
-
-module.exports = { register, login, me };
 

@@ -1,15 +1,6 @@
-/**
- * Lead management controller:
- * - list: filters, search, pagination, sorting
- * - create: add a new lead
- * - get: fetch single lead
- * - update: update lead fields
- * - remove: delete a lead
- * - updateStatus: patch only the status field
- */
-const Joi = require("joi");
-const { Lead, STATUSES } = require("../models/Lead");
-const { apiResponse, httpError } = require("../utils/response");
+import Joi from "joi";
+import Lead, { STATUSES } from "../models/Lead.js";
+import { apiResponse, httpError } from "../utils/response.js";
 
 const createSchema = Joi.object({
   fullName: Joi.string().min(2).max(120).required(),
@@ -29,7 +20,7 @@ const updateSchema = Joi.object({
   status: Joi.string().valid(...STATUSES),
   source: Joi.string().max(60),
   notes: Joi.string().allow(""),
-}).min(1); // Require at least one field
+}).min(1);
 
 const statusSchema = Joi.object({
   status: Joi.string()
@@ -37,17 +28,9 @@ const statusSchema = Joi.object({
     .required(),
 });
 
-async function list(req, res, next) {
+export async function list(req, res, next) {
   try {
-    const {
-      q,
-      status,
-      source,
-      sort = "createdAt:desc", // e.g., "createdAt:desc" or "fullName:asc"
-      page = 1,
-      limit = 10,
-    } = req.query;
-
+    const { q, status, source, sort = "createdAt:desc", page = 1, limit = 10 } = req.query;
     const filter = { owner: req.user._id };
     if (status) filter.status = status;
     if (source) filter.source = source;
@@ -55,7 +38,6 @@ async function list(req, res, next) {
       const regex = new RegExp(q, "i");
       filter.$or = [{ fullName: regex }, { email: regex }, { phone: regex }];
     }
-
     const [sortField, sortDir] = String(sort).split(":");
     const sortObj = { [sortField]: sortDir === "asc" ? 1 : -1 };
 
@@ -74,18 +56,16 @@ async function list(req, res, next) {
       total,
       totalPages: Math.ceil(total / limitNum),
     };
-
     return res.status(200).json(apiResponse(true, { items, meta }));
   } catch (err) {
     next(err);
   }
 }
 
-async function create(req, res, next) {
+export async function create(req, res, next) {
   try {
     const { error, value } = createSchema.validate(req.body, { abortEarly: false });
     if (error) return next(httpError(400, "Validation failed", error.details));
-
     const lead = await Lead.create({ ...value, owner: req.user._id });
     return res.status(201).json(apiResponse(true, { lead }, "Lead created"));
   } catch (err) {
@@ -93,7 +73,7 @@ async function create(req, res, next) {
   }
 }
 
-async function get(req, res, next) {
+export async function get(req, res, next) {
   try {
     const lead = await Lead.findOne({ _id: req.params.id, owner: req.user._id });
     if (!lead) return next(httpError(404, "Lead not found"));
@@ -103,11 +83,10 @@ async function get(req, res, next) {
   }
 }
 
-async function update(req, res, next) {
+export async function update(req, res, next) {
   try {
     const { error, value } = updateSchema.validate(req.body, { abortEarly: false });
     if (error) return next(httpError(400, "Validation failed", error.details));
-
     const lead = await Lead.findOneAndUpdate(
       { _id: req.params.id, owner: req.user._id },
       { $set: value },
@@ -120,7 +99,7 @@ async function update(req, res, next) {
   }
 }
 
-async function remove(req, res, next) {
+export async function remove(req, res, next) {
   try {
     const lead = await Lead.findOneAndDelete({ _id: req.params.id, owner: req.user._id });
     if (!lead) return next(httpError(404, "Lead not found"));
@@ -130,11 +109,10 @@ async function remove(req, res, next) {
   }
 }
 
-async function updateStatus(req, res, next) {
+export async function updateStatus(req, res, next) {
   try {
     const { error, value } = statusSchema.validate(req.body, { abortEarly: false });
     if (error) return next(httpError(400, "Validation failed", error.details));
-
     const lead = await Lead.findOneAndUpdate(
       { _id: req.params.id, owner: req.user._id },
       { $set: { status: value.status } },
@@ -146,6 +124,4 @@ async function updateStatus(req, res, next) {
     next(err);
   }
 }
-
-module.exports = { list, create, get, update, remove, updateStatus };
 

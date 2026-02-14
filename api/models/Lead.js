@@ -1,14 +1,6 @@
-/**
- * Lead model:
- * - fullName, email, phone
- * - status enum: New | Contacted | Qualified | Closed
- * - source (free string)
- * - notes
- * - owner: reference to User
- */
-const mongoose = require("mongoose");
+import mongoose from "mongoose";
 
-const STATUSES = ["New", "Contacted", "Qualified", "Closed"];
+export const STATUSES = ["New", "Contacted", "Qualified", "Closed"];
 
 const leadSchema = new mongoose.Schema(
   {
@@ -23,9 +15,8 @@ const leadSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-// Optimize common queries
 leadSchema.index({ fullName: "text", email: "text", phone: "text" });
 
 const Lead = mongoose.model("Lead", leadSchema);
-module.exports = { Lead, STATUSES };
+export default Lead;
 
